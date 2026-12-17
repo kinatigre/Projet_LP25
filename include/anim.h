@@ -24,6 +24,6 @@ void anim_end(void);
 void anim_draw_rect(uint64_t packet_done, uint64_t packet_total, uint64_t packet_size);
 
 /** Compatible avec progress_cb : convertit les octets en paquets et met à jour le rectangle. */
-void anim_progress(uint64_t done, uint64_t total);
+void anim_progress(const char *path, uint64_t done, uint64_t total);
 
 #endif
