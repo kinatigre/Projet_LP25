@@ -518,7 +518,7 @@ static void handle_del(int client_sock, const char *root_path,
     }
 
     char target_path[PATH_MAX];
-    if (resolve_path(root_path, current_dir, arg, 1, target_path, sizeof(target_path)) < 0) {
+    if (resolve_path(root_path, current_dir, arg, 0, target_path, sizeof(target_path)) < 0) {
         send_response(client_sock, CODE_FILE_ERROR, strerror(errno));
         return;
     }
