@@ -79,7 +79,7 @@ static int start_operation(client_session_t *session, const char *argument) {
  */
 static int read_reply(client_session_t *session) {
     char line[MAX_LINE];
-    if (recv_line(session->sock, line, sizeof(line)) < 0) {
+    if (recv_line(session->sock, line, sizeof(line)) <= 0) {
         set_lost(session);
         return 0;
     }
@@ -150,7 +150,7 @@ int client_open(client_session_t *session, const char *host, uint16_t port) {
     if (host == NULL) {
         return set_error(session, "serveur", "adresse absente");
     }
-    session->sock = net_connect(host, port);
+    session->sock = connect_to_server(host, port);
     if (session->sock < 0) {
         session->lost = true;
         return set_error(session, host, "connexion impossible");
@@ -286,7 +286,7 @@ static int read_list(client_session_t *session, const char *path,
         if (bigger != NULL) {
             *entries = bigger;
         }
-        if (bigger == NULL || recv_line(session->sock, line, sizeof(line)) < 0) {
+        if (bigger == NULL || recv_line(session->sock, line, sizeof(line)) <= 0) {
             set_lost(session);
             break;
         }

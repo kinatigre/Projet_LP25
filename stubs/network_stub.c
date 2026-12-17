@@ -30,7 +30,7 @@ static bool interrupted(void) {
     return errno == EINTR && !net_stop;
 }
 
-int net_connect(const char *host, uint16_t port) {
+int connect_to_server(const char *host, uint16_t port) {
     struct addrinfo hints;
     struct addrinfo *list;
     struct sockaddr_in server;
@@ -95,15 +95,24 @@ int recv_all(int sock, void *data, size_t len) {
     return 0;
 }
 
-ssize_t recv_line(int sock, char *line, size_t size) {
-    for (size_t i=0; i<size; ++i) {
-        /* Octet par octet : lire plus loin avalerait le début des blocs. */
-        if (recv_all(sock, &line[i], 1) < 0) {
-            return -1;
+ssize_t recv_line(int sock, char *buf, size_t max_len) {
+    size_t len = 0;
+    /* Octet par octet : lire plus loin avalerait le début des blocs. */
+    while (len < max_len) {
+        ssize_t n = recv(sock, &buf[len], 1, 0);
+        if (n < 0 && interrupted()) {
+            continue;
         }
-        if (line[i] == '\n') {
-            line[i] = '\0';
-            return i;
+        if (n <= 0) {
+            return n; /* 0 : connexion fermée, -1 : erreur */
+        }
+        ++len;
+        if (buf[len - 1] == '\n') {
+            buf[len - 1] = '\0';
+            if (len > 1 && buf[len - 2] == '\r') {
+                buf[len - 2] = '\0';
+            }
+            return len;
         }
     }
     return -1;

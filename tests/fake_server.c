@@ -159,7 +159,7 @@ static void serve(int sock, const char *password) {
     char here[] = ".";
     bool logged = false;
     reply(sock, "220 Fake server\n");
-    while (recv_line(sock, line, sizeof(line)) >= 0) {
+    while (recv_line(sock, line, sizeof(line)) > 0) {
         char *arg = memchr(line, ' ', strlen(line));
         if (arg != NULL) {
             *arg = '\0';
