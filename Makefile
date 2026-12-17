@@ -7,7 +7,7 @@
 
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -g -Iinclude -D_GNU_SOURCE
-LDLIBS = -lz
+LDLIBS = -lz -lncurses
 HEADERS = $(wildcard include/*.h)
 
 # Fichiers temporaires (dossier stubs/), pour tester le client avant que les
