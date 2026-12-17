@@ -37,7 +37,7 @@ int anim_init(void)
         init_pair(PAIR_EMPTY, COLOR_WHITE, COLOR_BLACK);
     }
 
-    g_rect_win = newwin(10, 40, 30, 30);
+    g_rect_win = newwin(ANIM_RECT_HEIGHT + 2, ANIM_RECT_WIDTH + 2, 3, 4);
     if (g_rect_win == NULL) {
         return -1;
     }
