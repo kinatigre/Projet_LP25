@@ -1,28 +1,53 @@
+#   make           compile bin/ftp_client et bin/ftp_server
+#   make test      lance les tests
+#   make valgrind  lance les tests sous valgrind
+#   make clean     supprime les fichiers générés
+
 CC = gcc
-CFLAGS = -Wall -Wextra -g -std=c11 -D_XOPEN_SOURCE=700 -Iinclude
-LDFLAGS = -lz
+CFLAGS = -std=c11 -Wall -Wextra -g -Iinclude -D_GNU_SOURCE
+LDLIBS = -lz -lncurses
+HEADERS = $(wildcard include/*.h)
 
-BIN_DIR = bin
-OBJ_DIR = objects
-SRC_DIR = src
+SHARED = objects/transfer.o objects/compress.o objects/network.o
+SERVER = objects/main_server.o objects/server.o
+CLIENT = objects/main_client.o objects/direct.o objects/client.o objects/ui.o objects/anim.o
 
-SERVER_BIN = $(BIN_DIR)/ftp_server
-SERVER_SRCS = $(SRC_DIR)/main_server.c $(SRC_DIR)/server.c $(SRC_DIR)/network.c \
-              $(SRC_DIR)/transfer.c $(SRC_DIR)/compress.c
-SERVER_OBJS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SERVER_SRCS))
+.PHONY: all tests test valgrind clean
 
-.PHONY: all clean
+all: bin/ftp_client bin/ftp_server
 
-all: $(SERVER_BIN)
+tests: all bin/test_transfer bin/fake_server
 
-$(SERVER_BIN): $(SERVER_OBJS) | $(BIN_DIR)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+test: tests
+	bash tests/run_tests.sh
 
-$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c | $(OBJ_DIR)
+valgrind: tests
+	bash tests/run_tests.sh valgrind
+
+bin/ftp_client: $(CLIENT) $(SHARED)
+	@mkdir -p bin
+	$(CC) -o $@ $^ $(LDLIBS)
+
+bin/ftp_server: $(SERVER) $(SHARED)
+	@mkdir -p bin
+	$(CC) -o $@ $^ $(LDLIBS)
+
+bin/test_transfer: objects/test_transfer.o objects/client.o $(SHARED)
+	@mkdir -p bin
+	$(CC) -o $@ $^ $(LDLIBS)
+
+bin/fake_server: objects/fake_server.o $(SHARED)
+	@mkdir -p bin
+	$(CC) -o $@ $^ $(LDLIBS)
+
+# Tout est recompilé si un .h change : simple, et le projet est petit.
+objects/%.o: src/%.c $(HEADERS)
+	@mkdir -p objects
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BIN_DIR) $(OBJ_DIR):
-	mkdir -p $@
+objects/%.o: tests/%.c $(HEADERS)
+	@mkdir -p objects
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	rm -rf $(OBJ_DIR) $(BIN_DIR)
+	rm -rf bin objects
