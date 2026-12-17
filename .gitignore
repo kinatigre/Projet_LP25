@@ -1,7 +1,4 @@
-# Fichiers générés par make
 bin/
 objects/
 *.o
 
-# Cours, TD et TP : ne pas les publier
-ressource/
