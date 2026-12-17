@@ -1,5 +1,3 @@
-# Projet LP25 : transferts et client
-#
 #   make           compile bin/ftp_client
 #   make test      lance les tests (aucun serveur nécessaire)
 #   make valgrind  lance les tests sous valgrind
@@ -10,12 +8,8 @@ CFLAGS = -std=c11 -Wall -Wextra -g -Iinclude -D_GNU_SOURCE
 LDLIBS = -lz -lncurses
 HEADERS = $(wildcard include/*.h)
 
-# Fichiers temporaires (dossier stubs/), pour tester le client avant que les
-# parties de mes camarades soient finies. Ensuite, les remplacer par :
-#   NETWORK = objects/network.o
-#   UI = objects/ui.o objects/anim.o      (et LDLIBS = -lz -lncurses)
 NETWORK = objects/network_stub.o
-UI = objects/ui_stub.o
+UI = objects/ui.o objects/anim.o
 
 SHARED = objects/transfer.o objects/compress.o $(NETWORK)
 CLIENT = objects/main_client.o objects/direct.o objects/client.o $(UI)
