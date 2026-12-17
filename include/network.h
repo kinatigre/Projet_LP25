@@ -1,9 +1,17 @@
 #ifndef NETWORK_H
 #define NETWORK_H
 
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <sys/types.h>
+
+/**
+ * @brief Demande d'arret du programme, mise a 1 par Ctrl+C (SIGINT).
+ *
+ * Un appel interrompu (EINTR) est relance seulement si elle vaut 0.
+ */
+extern volatile sig_atomic_t net_stop;
 
 /**
  * @brief Envoie exactement len octets sur une socket TCP.

@@ -13,11 +13,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static volatile sig_atomic_t server_running = 1;
-
 static void handle_sigint(int sig) {
     (void)sig;
-    server_running = 0;
+    net_stop = 1;
 }
 
 static int send_response(int client_sock, int code, const char *message) {
@@ -42,16 +40,16 @@ static int check_existing_path(const char *root_path, const char *rel_path,
                                char *out_path, size_t out_size) {
     char candidate[PATH_MAX];
 
+    while (rel_path != NULL && rel_path[0] == '/') {
+        rel_path++;
+    }
+
     if (rel_path == NULL || rel_path[0] == '\0') {
         int n = snprintf(candidate, sizeof(candidate), "%s", root_path);
         if (n < 0 || (size_t)n >= sizeof(candidate)) {
             return -1;
         }
     } else {
-        /* Refuse directement les chemins absolus */
-        if (rel_path[0] == '/') {
-            return -1;
-        }
         int n = snprintf(candidate, sizeof(candidate), "%s/%s", root_path, rel_path);
         if (n < 0 || (size_t)n >= sizeof(candidate)) {
             return -1;
@@ -165,7 +163,7 @@ static void handle_client(int client_sock, const server_config_t *config,
     int auth_attempts = 0;
     char line[MAX_LINE];
 
-    while (server_running) {
+    while (!net_stop) {
         ssize_t n = recv_line(client_sock, line, sizeof(line));
         if (n <= 0) {
             break;
@@ -181,9 +179,6 @@ static void handle_client(int client_sock, const server_config_t *config,
         if (space != NULL) {
             *space = '\0';
             arg = space + 1;
-            while (*arg == ' ') {
-                arg++;
-            }
             if (*arg == '\0') {
                 arg = NULL;
             }
@@ -277,11 +272,11 @@ int server_run(const server_config_t *config) {
         fprintf(stderr, "[server] Info: mode multi-clients (-m) prevu a l'etape suivante\n");
     }
 
-    server_running = 1;
-    while (server_running) {
+    net_stop = 0;
+    while (!net_stop) {
         int client_sock = accept_client(server_sock);
         if (client_sock < 0) {
-            if (!server_running || errno == EINTR) {
+            if (net_stop || errno == EINTR) {
                 break;
             }
             perror("accept");
