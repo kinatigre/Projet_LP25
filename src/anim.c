@@ -3,7 +3,6 @@
 
 #define PAIR_FILLED 1
 #define PAIR_EMPTY  2
-#define PAIR_BORDER 3
 
 static uint64_t g_packet_size = ANIM_DEFAULT_PACKET_SIZE;
 static WINDOW *g_rect_win = NULL;
@@ -29,15 +28,16 @@ int anim_init(void)
     noecho();
     curs_set(0);
 
+    erase();
+    refresh();
+
     if (has_colors()) {
         start_color();
         init_pair(PAIR_FILLED, COLOR_BLACK, COLOR_GREEN);
         init_pair(PAIR_EMPTY, COLOR_WHITE, COLOR_BLACK);
-        init_pair(PAIR_BORDER, COLOR_CYAN, COLOR_BLACK);
     }
 
-    /* +2 en largeur et +2 en hauteur pour le contour du rectangle */
-    g_rect_win = newwin(ANIM_RECT_HEIGHT + 2, ANIM_RECT_WIDTH + 2, 3, 4);
+    g_rect_win = newwin(10, 40, 30, 30);
     if (g_rect_win == NULL) {
         return -1;
     }
@@ -48,6 +48,8 @@ int anim_init(void)
 void anim_end(void)
 {
     if (g_rect_win != NULL) {
+        werase(g_rect_win);
+        wrefresh(g_rect_win);
         delwin(g_rect_win);
         g_rect_win = NULL;
     }
@@ -84,20 +86,12 @@ void anim_draw_rect(uint64_t packet_done, uint64_t packet_total, uint64_t packet
     werase(g_rect_win);
 
     if (has_colors()) {
-        wattron(g_rect_win, COLOR_PAIR(PAIR_BORDER));
-    }
-    box(g_rect_win, 0, 0);
-    if (has_colors()) {
-        wattroff(g_rect_win, COLOR_PAIR(PAIR_BORDER));
-    }
-
-    if (has_colors()) {
         wattron(g_rect_win, COLOR_PAIR(PAIR_FILLED));
     } else {
         wattron(g_rect_win, A_REVERSE);
     }
-    for (int y = 1; y <= ANIM_RECT_HEIGHT; y++) {
-        for (int x = 1; x <= filled_cols; x++) {
+    for (int y = 0; y < ANIM_RECT_HEIGHT; y++) {
+        for (int x = 0; x < filled_cols; x++) {
             mvwaddch(g_rect_win, y, x, ' ');
         }
     }
@@ -109,8 +103,8 @@ void anim_draw_rect(uint64_t packet_done, uint64_t packet_total, uint64_t packet
 
     if (has_colors()) {
         wattron(g_rect_win, COLOR_PAIR(PAIR_EMPTY));
-        for (int y = 1; y <= ANIM_RECT_HEIGHT; y++) {
-            for (int x = 1 + filled_cols; x <= ANIM_RECT_WIDTH; x++) {
+        for (int y = 0; y < ANIM_RECT_HEIGHT; y++) {
+            for (int x = filled_cols; x < ANIM_RECT_WIDTH; x++) {
                 mvwaddch(g_rect_win, y, x, ' ');
             }
         }
@@ -128,8 +122,9 @@ void anim_draw_rect(uint64_t packet_done, uint64_t packet_total, uint64_t packet
     refresh();
 }
 
-void anim_progress(uint64_t done, uint64_t total)
+void anim_progress(const char *path, uint64_t done, uint64_t total)
 {
+    (void)path;
     uint64_t packet_total = (total > 0) ? (total + g_packet_size - 1ULL) / g_packet_size : 1ULL;
     uint64_t packet_done = (total > 0) ? (done + g_packet_size - 1ULL) / g_packet_size : 1ULL;
 
